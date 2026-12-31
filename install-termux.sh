@@ -17,8 +17,9 @@ pkg update -y
 pkg install -y python git build-essential patchelf ccache binutils ldd termux-elf-cleaner
 
 echo "==> Ставлю Python-зависимости (Cython на Termux соберётся из исходников, это минуты)"
-python -m pip install -U pip
-python -m pip install -r requirements.txt
+# ВНИМАНИЕ: pip в Termux пакетный — 'pip install -U pip' запрещён и не нужен.
+python -m pip install -r requirements.txt \
+    || python -m pip install --break-system-packages -r requirements.txt
 
 echo "==> Собираю Cython-ядра в машинный код (kernels.pyx -> .so)"
 python setup.py build_ext --inplace

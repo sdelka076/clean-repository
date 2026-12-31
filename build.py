@@ -44,7 +44,10 @@ def main() -> int:
         import setuptools  # noqa: F401
     except ImportError:
         print("Ставлю зависимости (nuitka, Cython, setuptools) ...")
-        subprocess.run([sys.executable, "-m", "pip", "install", "-r", str(ROOT / "requirements.txt")], check=True)
+        _pip = [sys.executable, "-m", "pip", "install", "-r", str(ROOT / "requirements.txt")]
+        if subprocess.run(_pip).returncode != 0:
+            # externally-managed окружения (Debian/Termux и т.п.)
+            subprocess.run(_pip[:-2] + ["--break-system-packages"] + _pip[-2:], check=True)
 
     # 1) Cython-ядра -> нативное расширение (.so / .pyd) рядом с main.py.
     #    Именно оно даёт главный прирост скорости (сырые C-циклы).
