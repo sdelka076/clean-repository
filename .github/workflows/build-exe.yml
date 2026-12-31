@@ -1,0 +1,43 @@
+name: Build native binary (.exe / Linux)
+
+on:
+  push:
+    branches: [main, "arena/**"]
+  workflow_dispatch:
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            label: windows-exe
+          - os: ubuntu-latest
+            label: linux-binary
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Nuitka + Cython
+        run: python -m pip install -U -r requirements.txt
+
+      - name: Compile Python to machine code
+        run: python build.py --onefile --name app
+
+      - name: Smoke test (compiled == expected checksum)
+        shell: bash
+        run: |
+          exe=$(ls dist/app dist/app.exe 2>/dev/null | head -n1)
+          echo "running $exe"
+          "$exe" --bench
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.label }}
+          path: dist/
+          if-no-files-found: error

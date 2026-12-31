@@ -1,0 +1,13 @@
+.venv/
+__pycache__/
+*.pyc
+dist/
+*.dist/
+*.build/
+artifacts/
+# артефакты компиляции ядер (пересобираются из kernels.pyx)
+kernels.c
+kernels*.so
+kernels*.pyd
+build/
+setuptools-*
