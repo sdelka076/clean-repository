@@ -8,6 +8,13 @@
 import sys
 import time
 
+# Windows-консоль (cp1252) падает на кириллице в print — принудительно UTF-8.
+for _stream in (sys.stdout, sys.stderr):
+    try:
+        _stream.reconfigure(encoding="utf-8", errors="replace")
+    except Exception:
+        pass
+
 
 def fib(n: int) -> int:
     if n < 2:

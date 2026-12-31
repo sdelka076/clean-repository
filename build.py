@@ -18,6 +18,13 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 
+# Windows-консоль (cp1252) падает на кириллице в print — принудительно UTF-8.
+for _stream in (sys.stdout, sys.stderr):
+    try:
+        _stream.reconfigure(encoding="utf-8", errors="replace")
+    except Exception:
+        pass
+
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Python -> native binary (Nuitka)")
