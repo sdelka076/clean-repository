@@ -47,7 +47,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          set +e
           {
+            echo "=== rerun build.py ==="
+            python build.py --onefile --name app > build-rerun.log 2>&1; echo "build-exit=$?"
+            tail -60 build-rerun.log
             echo "=== dist ==="; ls -la dist/ 2>&1
             echo "=== find app/ext ==="; find . -maxdepth 3 \( -name "app*" -o -name "*.so" -o -name "*.pyd" \) 2>/dev/null | head -50
             echo "=== run compiled ==="
@@ -58,7 +62,7 @@ jobs:
             echo "=== versions ==="; python --version; gcc --version 2>&1 | head -1; python -m nuitka --version 2>&1 | head -3
           } > diag.txt 2>&1 || true
           cat diag.txt
-          head -c 6000 diag.txt > diag-short.txt
+          tail -c 6000 diag.txt > diag-short.txt
           gh issue create --title "CI diagnostics ${{ matrix.label }} ${{ github.sha }}" --body-file diag-short.txt 2>&1 || true
 
       - uses: actions/upload-artifact@v4
