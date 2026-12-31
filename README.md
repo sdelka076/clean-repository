@@ -47,6 +47,37 @@ build.bat                         # Windows
 Готовый Windows `.exe` без локальной сборки: вкладка **Actions** →
 последний запуск → артефакт `windows-exe`.
 
+## Termux (Android)
+
+Готовые `app.exe` и x86_64-бинарь на телефоне не запустятся (другой
+процессор и libc) — Termux собирает всё сам под ARM. Самое короткое:
+
+```bash
+pkg update -y && pkg upgrade -y
+pkg install -y python git build-essential patchelf ccache binutils ldd termux-elf-cleaner
+git clone -b arena/cf0a4e57-clean-repository https://github.com/sdelka076/clean-repository.git
+cd clean-repository
+chmod +x install-termux.sh && ./install-termux.sh
+./dist/main.dist/app --bench
+```
+
+Или вручную, по шагам (скрипт делает ровно это):
+
+```bash
+pip install -r requirements.txt        # Cython на Termux компилится из исходников — пара минут
+python setup.py build_ext --inplace    # ядра в машинный код; уже ~15-46x быстрее
+python main.py --bench                 # быстрый запуск без Nuitka-бинаря
+python build.py --name app             # standalone-бинарь в dist/main.dist/app
+./dist/main.dist/app --bench
+```
+
+Нюансы Termux: пакеты `patchelf ccache binutils ldd termux-elf-cleaner` —
+из документации Nuitka для Android; на Android надёжнее `--standalone`
+(папка), чем `--onefile` (один файл с распаковкой при запуске). Бинарь
+после сборки работает внутри Termux — для запуска обычным тапом по иконке
+нужна обёртка-виджет или Termux:API, обычному `.exe`-файлу на Android
+взяться неоткуда.
+
 ## Как ускорить СВОЙ скрипт
 
 1. Найди горячий цикл (профайлер: `python -m cProfile main.py`).

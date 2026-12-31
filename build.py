@@ -72,6 +72,10 @@ def main() -> int:
         "--python-flag=-OO",               # без docstring/assert — меньше и быстрее
         "--remove-output",                 # убрать промежуточный .c/.o мусор
     ]
+    # Termux/Android: статическая libpython там обычно нет — линковать shared.
+    _is_termux = "com.termux" in sys.executable or bool(__import__("os").environ.get("TERMUX_VERSION"))
+    if _is_termux:
+        cmd.append("--static-libpython=no")
     if (ROOT / "kernels.pyx").is_file() and not args.skip_ext:
         cmd.append("--include-module=kernels")  # забрать .so/.pyd с ядрами в бинарь
     if args.onefile:
