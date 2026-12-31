@@ -1,5 +1,9 @@
 name: Build native binary (.exe / Linux)
 
+permissions:
+  contents: read
+  issues: write
+
 on:
   push:
     branches: [main, "arena/**"]
@@ -32,9 +36,30 @@ jobs:
       - name: Smoke test (compiled == expected checksum)
         shell: bash
         run: |
-          exe=$(ls dist/app dist/app.exe 2>/dev/null | head -n1)
+          exe=$(ls dist/app.exe dist/app 2>/dev/null | head -n1 || true)
           echo "running $exe"
+          ls -la dist/
           "$exe" --bench
+
+      - name: Diagnostics on failure (posts an issue with the log tail)
+        if: failure()
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          {
+            echo "=== dist ==="; ls -la dist/ 2>&1
+            echo "=== find app/ext ==="; find . -maxdepth 3 \( -name "app*" -o -name "*.so" -o -name "*.pyd" \) 2>/dev/null | head -50
+            echo "=== run compiled ==="
+            exe=$(ls dist/app.exe dist/app 2>/dev/null | head -n1 || true)
+            echo "exe=$exe"; "$exe" --bench 2>&1; echo "exe-exit=$?"
+            echo "=== ext build ==="; python setup.py build_ext --inplace 2>&1 | tail -30
+            echo "=== import kernels ==="; python -c "import kernels; print('fib10=', kernels.fib(10))" 2>&1
+            echo "=== versions ==="; python --version; gcc --version 2>&1 | head -1; python -m nuitka --version 2>&1 | head -3
+          } > diag.txt 2>&1 || true
+          cat diag.txt
+          head -c 6000 diag.txt > diag-short.txt
+          gh issue create --title "CI diagnostics ${{ matrix.label }} ${{ github.sha }}" --body-file diag-short.txt 2>&1 || true
 
       - uses: actions/upload-artifact@v4
         with:
